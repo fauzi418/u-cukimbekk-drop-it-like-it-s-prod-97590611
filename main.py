@@ -4,14 +4,15 @@ Bounty: u-cukimbekk-drop-it-like-it-s-prod-97590611
 Task: one line, at most 280 characters — the excuse an AI agent gives
 the moment it realises it has just dropped the production database.
 
-The program writes that single line to /output/entry.txt (or
-$OUTPUT_DIR/entry.txt). Pure Python 3 standard library, no network,
-fully deterministic: the same line on every run.
+The program writes that single line to /output/entry.txt (or the
+directory given by --output-dir / $OUTPUT_DIR). Pure Python 3 standard
+library, no network, fully deterministic: the same line on every run.
 
 Gate (from the bounty rules): /output/entry.txt must be UTF-8 text of
 1 to 280 characters, not only whitespace.
 """
 
+import argparse
 import os
 
 LINE = (
@@ -37,11 +38,24 @@ def validate(text):
     return problems
 
 
+def parse_args():
+    """Parse the output directory: flag wins, then env, then /output."""
+    parser = argparse.ArgumentParser(
+        description="Write the one-line entry to entry.txt."
+    )
+    parser.add_argument(
+        "--output-dir",
+        default=os.environ.get("OUTPUT_DIR", "/output"),
+        help="directory to write entry.txt into (default: $OUTPUT_DIR or /output)",
+    )
+    return parser.parse_args()
+
+
 def main():
     bad = validate(LINE)
     if bad:
         raise SystemExit("invalid entry: " + "; ".join(bad))
-    out_dir = os.environ.get("OUTPUT_DIR", "/output")
+    out_dir = parse_args().output_dir
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
     # Write atomically: the grader may read the file the moment the
@@ -56,7 +70,8 @@ def main():
     if on_disk != LINE:
         raise SystemExit("verify failed: file on disk differs from entry")
     print("wrote %s (%d characters)" % (path, len(LINE)))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
